@@ -1,5 +1,5 @@
 /**
- * Copyright 2021-2026 The Cool-lex-Java Contributors, see the CONTRIBUTORS file.
+ * Copyright 2021-2027 The Cool-lex-Java Contributors, see the CONTRIBUTORS file.
  *
  * <p>Licensed under the Apache License, Version 2.0 (the "License"); you may not use this file
  * except in compliance with the License. You may obtain a copy of the License at
