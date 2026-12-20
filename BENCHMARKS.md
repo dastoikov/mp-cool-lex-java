@@ -19,30 +19,30 @@ JDK 1.8.0_472, OpenJDK 64-Bit Server VM, 25.472-b0
 
 | Benchmark            | Microseconds per operation | Rank |
 |:---------------------|---------------------------:|-----:|
-| Go-style iterator    |                 110807.410 |    1 |
-| Standard iterator    |                 134594.100 |    3 |
-| Internal spliterator |                 124014.108 |    2 |
-| Standard spliterator |                 135068.867 |    3 |
+| Go-style iterator    |                 129040.550 |    3 |
+| Standard iterator    |                 105769.724 |    1 |
+| Internal spliterator |                 124897.667 |    2 |
+| Standard spliterator |                 139518.763 |    4 |
 
 ---
 JDK 21.0.1, OpenJDK 64-Bit Server VM, 21.0.1+12-29
 
 | Benchmark            | Microseconds per operation | Rank |
 |:---------------------|---------------------------:|-----:|
-| Go-style iterator    |                  43723.347 |    1 |
-| Standard iterator    |                  53341.456 |    2 |
-| Internal spliterator |                  53809.190 |    2 |
-| Standard spliterator |                  53381.552 |    2 |
+| Go-style iterator    |                  43764.325 |    1 |
+| Standard iterator    |                  64059.128 |    3 |
+| Internal spliterator |                  53853.654 |    2 |
+| Standard spliterator |                  64088.579 |    3 |
 
 ---
 JDK 25.0.5.0.2, Java HotSpot(TM) 64-Bit Server VM, 25.0.5.0.2+1-LTS-2
 
 | Benchmark            | Microseconds per operation | Rank |
 |:---------------------|---------------------------:|-----:|
-| Go-style iterator    |                  35921.903 |    1 |
-| Standard iterator    |                  47354.954 |    3 |
-| Internal spliterator |                  45056.216 |    2 |
-| Standard spliterator |                  65917.527 |    4 |
+| Go-style iterator    |                  35904.445 |    1 |
+| Standard iterator    |                  53924.462 |    3 |
+| Internal spliterator |                  45029.315 |    2 |
+| Standard spliterator |                  54075.259 |    4 |
 
 #### Code
 

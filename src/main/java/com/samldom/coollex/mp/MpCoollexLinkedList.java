@@ -113,43 +113,61 @@ public class MpCoollexLinkedList {
   private static class MultisetPermutationsIterator<T extends Comparable<? super T>>
       implements Iterator<Iterator<T>> {
 
-    private final Algorithm<T> permutator;
-    private boolean subseq;
+    private Iterator<Iterator<T>> delegate;
 
     MultisetPermutationsIterator(Algorithm<T> permutator) {
-      this.permutator = permutator;
+      delegate =
+          new Iterator<Iterator<T>>() {
+
+            @Override
+            public Iterator<T> next() {
+              delegate =
+                  new Iterator<Iterator<T>>() {
+
+                    @Override
+                    public boolean hasNext() {
+                      return permutator.hasNext();
+                    }
+
+                    @Override
+                    public Iterator<T> next() {
+                      if (!permutator.hasNext()) {
+                        throw new NoSuchElementException();
+                      }
+                      permutator.next();
+                      return new PermutationElementsIterator<>(permutator.h);
+                    }
+
+                    @Override
+                    public void forEachRemaining(Consumer<? super Iterator<T>> elementsConsumer) {
+                      if (permutator.hasNext()) {
+                        permutator.next();
+                        coollexSeq(permutator)
+                            .forEach(
+                                elemSeq ->
+                                    elementsConsumer.accept(
+                                        new PermutationElementsIterator<>(permutator.h)));
+                      }
+                    }
+                  };
+              return new PermutationElementsIterator<>(permutator.h);
+            }
+
+            @Override
+            public boolean hasNext() {
+              return true;
+            }
+          };
     }
 
     @Override
     public boolean hasNext() {
-      return !subseq || permutator.hasNext();
+      return delegate.hasNext();
     }
 
     @Override
     public Iterator<T> next() {
-      if (subseq) {
-        if (!permutator.hasNext()) {
-          throw new NoSuchElementException();
-        }
-        permutator.next();
-      }
-      subseq = true;
-      return new PermutationElementsIterator<>(permutator.h);
-    }
-
-    @Override
-    public void forEachRemaining(Consumer<? super Iterator<T>> elementsConsumer) {
-      if (subseq == false) {
-        subseq = true;
-        coollexSeq(permutator).forEach(elemSeq -> yieldElements(elementsConsumer));
-      } else if (permutator.hasNext()) {
-        permutator.next();
-        coollexSeq(permutator).forEach(elemSeq -> yieldElements(elementsConsumer));
-      }
-    }
-
-    private void yieldElements(Consumer<? super Iterator<T>> elementsConsumer) {
-      elementsConsumer.accept(new PermutationElementsIterator<>(permutator.h));
+      return delegate.next();
     }
   }
 
