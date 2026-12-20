@@ -23,7 +23,6 @@ import java.util.Spliterator;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
-import java.util.function.Supplier;
 
 import com.samldom.util.iter.Seq;
 
@@ -35,10 +34,6 @@ import com.samldom.util.iter.Seq;
  * https://epubs.siam.org/doi/abs/10.1137/1.9781611973068.107</a>.
  *
  * <p>See <b>Algorithm 1</b> in section <b>3. Algorithms</b>. <hr/>
- *
- * <p>Unless otherwise stated, all iterators returned by methods of this class are lazy, in the
- * sense that the backing generator constructs the next object upon invocation of {@link
- * Iterator#next()}.
  */
 public class MpCoollexLinkedList {
 
@@ -47,22 +42,20 @@ public class MpCoollexLinkedList {
   }
 
   static class Algorithm<T extends Comparable<? super T>> {
-    // variable names as in the paper
-    Node<T> h, i, j;
+    Node<T> h, i, j; // variable names as in the paper
 
     /**
-     * @param elements non-empty.
+     * @param multiset non-empty, containing non-null elements.
      */
-    Algorithm(T[] a) {
-      Arrays.sort(a);
+    Algorithm(T[] multiset) {
+      Arrays.sort(multiset);
 
-      h = new Node<>(a[a.length - 1]);
-      j = h;
-      for (int counter = a.length - 2; counter >= 0; counter--) {
+      int counter = multiset.length - 1;
+
+      h = j = new Node<>(multiset[counter]);
+      while (--counter >= 0) {
         i = j;
-        Node<T> curr = new Node<>(a[counter]);
-        j.next = curr;
-        j = curr;
+        j = j.next = new Node<>(multiset[counter]);
       }
     }
 
@@ -120,73 +113,75 @@ public class MpCoollexLinkedList {
   private static class MultisetPermutationsIterator<T extends Comparable<? super T>>
       implements Iterator<Iterator<T>> {
 
-    private Iterator<Iterator<T>> delegate;
+    private final Algorithm<T> permutator;
+    private boolean subseq;
 
     MultisetPermutationsIterator(Algorithm<T> permutator) {
-      delegate =
-          new Iterator<Iterator<T>>() {
-
-            @Override
-            public Iterator<T> next() {
-              delegate =
-                  new Iterator<Iterator<T>>() {
-
-                    @Override
-                    public boolean hasNext() {
-                      return permutator.hasNext();
-                    }
-
-                    @Override
-                    public Iterator<T> next() {
-                      if (!permutator.hasNext()) {
-                        throw new NoSuchElementException();
-                      }
-                      permutator.next();
-                      return new PermutationElementsIterator<>(permutator.h);
-                    }
-                  };
-              return new PermutationElementsIterator<>(permutator.h);
-            }
-
-            @Override
-            public boolean hasNext() {
-              return true;
-            }
-          };
+      this.permutator = permutator;
     }
 
     @Override
     public boolean hasNext() {
-      return delegate.hasNext();
+      return !subseq || permutator.hasNext();
     }
 
     @Override
     public Iterator<T> next() {
-      return delegate.next();
+      if (subseq) {
+        if (!permutator.hasNext()) {
+          throw new NoSuchElementException();
+        }
+        permutator.next();
+      }
+      subseq = true;
+      return new PermutationElementsIterator<>(permutator.h);
+    }
+
+    @Override
+    public void forEachRemaining(Consumer<? super Iterator<T>> elementsConsumer) {
+      if (subseq == false) {
+        subseq = true;
+        coollexSeq(permutator).forEach(elemSeq -> yieldElements(elementsConsumer));
+      } else if (permutator.hasNext()) {
+        permutator.next();
+        coollexSeq(permutator).forEach(elemSeq -> yieldElements(elementsConsumer));
+      }
+    }
+
+    private void yieldElements(Consumer<? super Iterator<T>> elementsConsumer) {
+      elementsConsumer.accept(new PermutationElementsIterator<>(permutator.h));
     }
   }
 
   private static class PermutationElementsIterator<T extends Comparable<? super T>>
       implements Iterator<T> {
-    Node<T> currNode;
+    private Node<T> curr;
 
-    PermutationElementsIterator(Node<T> currNode) {
-      this.currNode = currNode;
+    PermutationElementsIterator(Node<T> curr) {
+      this.curr = curr;
     }
 
     @Override
     public boolean hasNext() {
-      return currNode != null;
+      return curr != null;
     }
 
     @Override
     public T next() {
-      Node<T> c = currNode;
+      Node<T> c = curr;
       if (c == null) {
         throw new NoSuchElementException();
       }
-      currNode = currNode.next;
+      curr = c.next;
       return c.value;
+    }
+
+    @Override
+    public void forEachRemaining(Consumer<? super T> action) {
+      if (curr != null) {
+        elementsSeq(curr).forEach(action);
+        curr = null;
+      }
     }
   }
 
@@ -272,7 +267,7 @@ public class MpCoollexLinkedList {
    * p. 992. This order differs from Cool-lex in that the Cool-lex' last permutation is generated
    * first. See {@link #multisetPermutations(Comparable[])} for details.
    *
-   * <p>The spliterators are {@link Spliterator#ORDERED ordered}.
+   * <p>The spliterators are {@link Spliterator#ORDERED ordered} and {@link Spliterator#NONNULL}.
    *
    * <p>Permutation spliterators are, in addition, {@link Spliterator#SIZED sized}. Multiset
    * permutations spliterators will be sized if the value of the multinomial coefficient supplied is
@@ -289,72 +284,120 @@ public class MpCoollexLinkedList {
           T[] multiset, Function<T[], Long> supplyMultinomialCoefficient) {
     return multiset.length == 0
         ? emptySpliterator()
-        : coollexSpliterator(
+        : new MpSplit<>(
             multiset.length,
             supplyMultinomialCoefficient.apply(multiset),
             new Algorithm<>(multiset));
   }
 
-  // pSize: size of permutation spliterators
-  // mSize: size of multiset permutations spliterators
-  private static <T extends Comparable<? super T>> Spliterator<Spliterator<T>> coollexSpliterator(
-      long pSize, long mpSize, Algorithm<T> coollex) {
-    Supplier<Predicate<Consumer<? super T>>> pAdvancer =
-        () -> {
-          Mut<Node<T>> curr = Mut.of(coollex.h);
-          return rcv -> {
-            if (curr.e == null) {
-              return false;
-            }
-            rcv.accept(curr.e.value);
-            curr.e = curr.e.next;
-            return true;
-          };
-        };
-    Mut<Boolean> subsq = Mut.of(false); // first or subsequent?
-    Predicate<Consumer<? super Spliterator<T>>> mpAdvancer =
-        rcv -> {
-          if (subsq.e) {
-            if (!coollex.hasNext()) {
-              return false;
-            }
-            coollex.next();
-          }
-          rcv.accept(CoollexSpliterator.sized(pSize, pAdvancer.get()));
-          return subsq.e = true;
-        };
-    return mpSize <= 0
-        ? CoollexSpliterator.unsized(mpAdvancer)
-        : CoollexSpliterator.sized(mpSize, mpAdvancer);
-  }
+  /**
+   * Multiset permutations spliterator yielding permutation spliterators, each yielding permutation
+   * elements on their end.
+   *
+   * @param <T> the type of elements yielded by permitation spliterators, comparable and non-null.
+   */
+  private static class MpSplit<T extends Comparable<? super T>>
+      implements Spliterator<Spliterator<T>> {
 
-  private static class CoollexSpliterator<T> implements Spliterator<T> {
-    private static final int DEFAULT_CHARACTERISTICS = ORDERED;
+    private static final int DEFAULT_CHARACTERISTICS = ORDERED | NONNULL;
     private static final int ALSO_SIZED = DEFAULT_CHARACTERISTICS | SIZED;
 
-    final long size;
-    final Predicate<Consumer<? super T>> advancer;
-    final int characteristics;
+    private final long size;
+    private final int characteristics;
+    private final Algorithm<T> coollex;
+    private final ElementsSpliterator<T> elementsSpliterator;
 
-    CoollexSpliterator(long size, Predicate<Consumer<? super T>> advancer, int characteristics) {
+    private boolean subseq; // true if at least one permutation spliterator is yielded
+
+    /**
+     * @param pSize the size of permutation spliterators; in other words, the number of elements in
+     *     a permutation.
+     * @param mpSize the size of this multiset permutations spliterator; in other words, the
+     *     multinomial coefficient--if known, non-positive number--if unknown.
+     * @param coollex
+     */
+    MpSplit(long pSize, long mpSize, Algorithm<T> coollex) {
+      this.coollex = coollex;
+      this.elementsSpliterator = new ElementsSpliterator<T>(pSize);
+
+      if (mpSize <= 0) {
+        this.size = Long.MAX_VALUE;
+        this.characteristics = DEFAULT_CHARACTERISTICS;
+      } else {
+        this.size = mpSize;
+        this.characteristics = ALSO_SIZED;
+      }
+    }
+
+    @Override
+    public boolean tryAdvance(Consumer<? super Spliterator<T>> action) {
+      if (subseq) {
+        if (!coollex.hasNext()) {
+          return false;
+        }
+        coollex.next();
+      }
+      subseq = true;
+      return yieldElements(action);
+    }
+
+    private boolean yieldElements(Consumer<? super Spliterator<T>> receiver) {
+      elementsSpliterator.seek(coollex.h);
+      receiver.accept(elementsSpliterator);
+      return true;
+    }
+
+    @Override
+    public Spliterator<Spliterator<T>> trySplit() {
+      return null;
+    }
+
+    @Override
+    public long estimateSize() {
+      return size;
+    }
+
+    @Override
+    public int characteristics() {
+      return characteristics;
+    }
+
+    @Override
+    public void forEachRemaining(Consumer<? super Spliterator<T>> elementsConsumer) {
+      if (subseq == false) {
+        subseq = true;
+        coollexSeq(coollex).doWhile(elemSeq -> yieldElements(elementsConsumer));
+      } else if (coollex.hasNext()) {
+        coollex.next();
+        coollexSeq(coollex).doWhile(elemSeq -> yieldElements(elementsConsumer));
+      }
+    }
+  }
+
+  private static class ElementsSpliterator<T extends Comparable<? super T>>
+      implements Spliterator<T> {
+
+    private static final int CHARACTERISTICS = ORDERED | SIZED | NONNULL;
+    private final long size;
+
+    private Node<T> curr;
+
+    ElementsSpliterator(long size) {
       this.size = size;
-      this.advancer = advancer;
-      this.characteristics = characteristics;
     }
 
-    // Returns a sized spliterator. Contract: size is strictly positive; advancer is non-null.
-    static <T> Spliterator<T> sized(long size, Predicate<Consumer<? super T>> advancer) {
-      return new CoollexSpliterator<>(size, advancer, ALSO_SIZED);
-    }
-
-    // Returns a spliterator of an unknown size; Contract: advancer is non-null;
-    static <T> Spliterator<T> unsized(Predicate<Consumer<? super T>> advancer) {
-      return new CoollexSpliterator<>(Long.MAX_VALUE, advancer, DEFAULT_CHARACTERISTICS);
+    void seek(Node<T> curr) {
+      this.curr = curr;
     }
 
     @Override
     public boolean tryAdvance(Consumer<? super T> action) {
-      return advancer.test(action);
+      if (curr == null) {
+        return false;
+      }
+      action.accept(curr.value);
+      curr = curr.next;
+      return true;
     }
 
     @Override
@@ -369,7 +412,15 @@ public class MpCoollexLinkedList {
 
     @Override
     public int characteristics() {
-      return characteristics;
+      return CHARACTERISTICS;
+    }
+
+    @Override
+    public void forEachRemaining(Consumer<? super T> action) {
+      if (curr != null) {
+        elementsSeq(curr).forEach(action);
+        curr = null;
+      }
     }
   }
 }
