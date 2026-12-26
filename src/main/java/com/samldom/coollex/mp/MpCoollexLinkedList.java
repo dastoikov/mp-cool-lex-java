@@ -140,13 +140,9 @@ public class MpCoollexLinkedList {
 
                     @Override
                     public void forEachRemaining(Consumer<? super Iterator<T>> elementsConsumer) {
-                      if (permutator.hasNext()) {
+                      while (permutator.hasNext()) {
                         permutator.next();
-                        coollexSeq(permutator)
-                            .forEach(
-                                elemSeq ->
-                                    elementsConsumer.accept(
-                                        new PermutationElementsIterator<>(permutator.h)));
+                        elementsConsumer.accept(new PermutationElementsIterator<>(permutator.h));
                       }
                     }
                   };
@@ -196,10 +192,9 @@ public class MpCoollexLinkedList {
 
     @Override
     public void forEachRemaining(Consumer<? super T> action) {
-      if (curr != null) {
-        elementsSeq(curr).forEach(action);
-        curr = null;
-      }
+      for (Node<T> c = curr; c != null; action.accept(c.value), c = c.next)
+        ;
+      curr = null;
     }
   }
 
@@ -384,10 +379,11 @@ public class MpCoollexLinkedList {
     public void forEachRemaining(Consumer<? super Spliterator<T>> elementsConsumer) {
       if (subseq == false) {
         subseq = true;
-        coollexSeq(coollex).doWhile(elemSeq -> yieldElements(elementsConsumer));
-      } else if (coollex.hasNext()) {
-        coollex.next();
-        coollexSeq(coollex).doWhile(elemSeq -> yieldElements(elementsConsumer));
+        for (; yieldElements(elementsConsumer) && coollex.hasNext(); coollex.next())
+          ;
+      } else {
+        for (; coollex.hasNext(); coollex.next(), yieldElements(elementsConsumer))
+          ;
       }
     }
   }
@@ -435,10 +431,9 @@ public class MpCoollexLinkedList {
 
     @Override
     public void forEachRemaining(Consumer<? super T> action) {
-      if (curr != null) {
-        elementsSeq(curr).forEach(action);
-        curr = null;
-      }
+      for (Node<T> c = curr; c != null; action.accept(c.value), c = c.next)
+        ;
+      curr = null;
     }
   }
 }

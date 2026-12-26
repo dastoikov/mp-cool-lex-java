@@ -6,7 +6,7 @@
 
 | Name                 | Value                                                       |
 |----------------------|-------------------------------------------------------------|
-| Date                 | 2026-12-20                                                  |
+| Date                 | 2026-12-26                                                  |
 | Environment          | linux, amd64, 11th Gen Intel(R) Core(TM) i5-11400 @ 2.60GHz |
 | mp-cool-lex-java     | release 1.1.3, class file version 52.0                      |
 | Multiset size        | 10                                                          |
@@ -19,30 +19,30 @@ JDK 1.8.0_472, OpenJDK 64-Bit Server VM, 25.472-b0
 
 | Benchmark            | Microseconds per operation | Rank |
 |:---------------------|---------------------------:|-----:|
-| Go-style iterator    |                 129040.550 |    3 |
-| Standard iterator    |                 105769.724 |    1 |
-| Internal spliterator |                 124897.667 |    2 |
-| Standard spliterator |                 139518.763 |    4 |
+| Go-style iterator    |                 110891.316 |    2 |
+| Standard iterator    |                 109446.004 |    2 |
+| Internal spliterator |                  96305.749 |    1 |
+| Standard spliterator |                 110242.154 |    2 |
 
 ---
 JDK 21.0.1, OpenJDK 64-Bit Server VM, 21.0.1+12-29
 
 | Benchmark            | Microseconds per operation | Rank |
 |:---------------------|---------------------------:|-----:|
-| Go-style iterator    |                  43764.325 |    1 |
-| Standard iterator    |                  64059.128 |    3 |
-| Internal spliterator |                  53853.654 |    2 |
-| Standard spliterator |                  64088.579 |    3 |
+| Go-style iterator    |                  43681.946 |    1 |
+| Standard iterator    |                  67504.438 |    3 |
+| Internal spliterator |                  58941.281 |    2 |
+| Standard spliterator |                  67328.510 |    3 |
 
 ---
 JDK 25.0.5.0.2, Java HotSpot(TM) 64-Bit Server VM, 25.0.5.0.2+1-LTS-2
 
 | Benchmark            | Microseconds per operation | Rank |
 |:---------------------|---------------------------:|-----:|
-| Go-style iterator    |                  35904.445 |    1 |
-| Standard iterator    |                  53924.462 |    3 |
-| Internal spliterator |                  45029.315 |    2 |
-| Standard spliterator |                  54075.259 |    4 |
+| Go-style iterator    |                  35952.686 |    1 |
+| Standard iterator    |                  55783.346 |    3 |
+| Internal spliterator |                  49702.315 |    2 |
+| Standard spliterator |                  56238.603 |    3 |
 
 #### Code
 
